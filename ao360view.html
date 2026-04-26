@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AO360°View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg-deep: #0a0a0b;
+    --bg-panel: #131316;
+    --bg-elevated: #1a1a1e;
+    --line: #26262b;
+    --line-bright: #3a3a42;
+    --ink: #e8e6e1;
+    --ink-dim: #8a8a8f;
+    --ink-faint: #4a4a52;
+    --accent: #c9a96e;
+    --accent-glow: rgba(201, 169, 110, 0.15);
+    --danger: #c97070;
+    --rec: #e35a5a;
+    --serif: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    --sans: 'Noto Sans JP', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-panel);
+    z-index: 50;
+    position: relative;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .brand-mark .accent {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .brand-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    border-left: 1px solid var(--line-bright);
+    padding-left: 14px;
+    white-space: nowrap;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.08em;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .meta-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  .menu-btn {
+    display: none;
+    height: 40px;
+    padding: 0 10px;
+    gap: 8px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .menu-btn svg { width: 18px; height: 18px; }
+  .menu-btn:active { background: var(--accent); color: var(--bg-deep); }
+
+  /* Subtle attention pulse on first load — fades after 8 seconds */
+  .menu-btn.attention::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 1px solid var(--accent);
+    pointer-events: none;
+    animation: menu-attention 1.6s ease-out infinite;
+  }
+
+  @keyframes menu-attention {
+    0% { opacity: 0.8; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.4); }
+  }
+
+  .menu-btn-label {
+    display: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  aside {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .sidebar-header {
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .sidebar-close {
+    display: none;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border: none;
+    color: var(--ink-dim);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+  }
+  .sidebar-close svg { width: 16px; height: 16px; }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 12px;
+  }
+
+  .upload-zone {
+    display: block;
+    border: 1px dashed var(--line-bright);
+    border-radius: 2px;
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: var(--bg-elevated);
+    position: relative;
+    user-select: none;
+  }
+
+  .upload-zone:hover,
+  .upload-zone:active {
+    border-color: var(--accent);
+    background: rgba(201, 169, 110, 0.04);
+  }
+
+  .upload-zone.dragging {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+  }
+
+  .upload-icon {
+    width: 32px;
+    height: 32px;
+    margin: 0 auto 14px;
+    color: var(--ink-dim);
+    display: block;
+  }
+
+  .upload-zone:hover .upload-icon { color: var(--accent); }
+
+  .upload-text {
+    font-family: var(--serif);
+    font-size: 16px;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+  }
+
+  .upload-hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+  }
+
+  .upload-zone input { display: none; }
+
+  .counter {
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+  }
+
+  .counter-bar {
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+    margin: 0 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .counter-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--progress, 0%);
+    background: var(--accent);
+    transition: width 0.3s ease;
+  }
+
+  .thumb-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 14px;
+    min-height: 0;
+  }
+
+  .thumb-list::-webkit-scrollbar { width: 6px; }
+  .thumb-list::-webkit-scrollbar-track { background: transparent; }
+  .thumb-list::-webkit-scrollbar-thumb { background: var(--line-bright); border-radius: 3px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--ink-faint);
+  }
+
+  .empty-state .empty-num {
+    font-family: var(--serif);
+    font-size: 64px;
+    font-weight: 300;
+    color: var(--line-bright);
+    line-height: 1;
+    margin-bottom: 12px;
+    font-style: italic;
+  }
+
+  .empty-state p {
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    line-height: 1.6;
+  }
+
+  .thumb-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .thumb {
+    position: relative;
+    aspect-ratio: 2 / 1;
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.2s ease;
+  }
+
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .thumb:hover {
+    border-color: var(--ink-dim);
+    transform: translateY(-1px);
+  }
+
+  .thumb.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 4px 16px rgba(201, 169, 110, 0.2);
+  }
+
+  .thumb.active::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    z-index: 2;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .thumb-num {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--ink);
+    background: rgba(0,0,0,0.7);
+    padding: 2px 5px;
+    letter-spacing: 0.05em;
+  }
+
+  .thumb-delete {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.75);
+    color: var(--ink);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1;
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .thumb:hover .thumb-delete,
+  .is-touch .thumb-delete { opacity: 1; }
+
+  .thumb-delete:hover, .thumb-delete:active { background: var(--danger); }
+
+  .viewer {
+    position: relative;
+    background: var(--bg-deep);
+    overflow: hidden;
+  }
+
+  #canvas-container {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  #canvas-container.grabbing { cursor: grabbing; }
+  #canvas-container canvas { display: block; }
+
+  .viewer-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-faint);
+    text-align: center;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at center, rgba(201, 169, 110, 0.04) 0%, transparent 60%),
+      var(--bg-deep);
+  }
+
+  .viewer-empty .ornament {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 96px;
+    font-weight: 300;
+    color: var(--line-bright);
+    line-height: 1;
+    margin-bottom: 20px;
+  }
+
+  .viewer-empty h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 28px;
+    color: var(--ink-dim);
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+  }
+
+  .viewer-empty p {
+    font-size: 12px;
+    color: var(--ink-faint);
+    letter-spacing: 0.1em;
+    font-family: var(--mono);
+    text-transform: uppercase;
+  }
+
+  .loader {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 11, 0.85);
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .loader.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .loader-inner { text-align: center; }
+
+  .loader-spinner {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line-bright);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 14px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loader-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .info-overlay {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: rgba(19, 19, 22, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+    padding: 14px 18px;
+    z-index: 10;
+    max-width: 60%;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+
+  .info-overlay.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .info-index {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 4px;
+  }
+
+  .info-title {
+    font-family: var(--serif);
+    font-size: 16px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    word-break: break-all;
+    line-height: 1.3;
+  }
+
+  .rec-indicator {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(19, 19, 22, 0.9);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--rec);
+    padding: 10px 14px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    z-index: 15;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink);
+    letter-spacing: 0.1em;
+  }
+
+  .rec-indicator.active { display: flex; }
+
+  .rec-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--rec);
+    animation: rec-pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes rec-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .controls {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 1px;
+    background: rgba(19, 19, 22, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--line);
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    max-width: calc(100vw - 40px);
+    overflow-x: auto;
+  }
+
+  .controls::-webkit-scrollbar { display: none; }
+  .controls.visible { opacity: 1; }
+
+  .ctrl-btn {
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: none;
+    color: var(--ink-dim);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .ctrl-btn:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 25%;
+    height: 50%;
+    width: 1px;
+    background: var(--line);
+  }
+
+  .ctrl-btn:hover {
+    color: var(--accent);
+    background: rgba(201, 169, 110, 0.08);
+  }
+
+  .ctrl-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .ctrl-btn:disabled:hover { color: var(--ink-dim); background: transparent; }
+  .ctrl-btn.active { color: var(--accent); }
+  .ctrl-btn.recording {
+    color: var(--rec);
+    animation: rec-pulse 1.2s ease-in-out infinite;
+  }
+
+  .ctrl-btn svg { width: 18px; height: 18px; }
+
+  .ctrl-counter {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink);
+    letter-spacing: 0.1em;
+    min-width: 60px;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .ctrl-counter::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 25%;
+    height: 50%;
+    width: 1px;
+    background: var(--line);
+  }
+
+  .hint {
+    position: absolute;
+    bottom: 88px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: rgba(19, 19, 22, 0.8);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.5s ease 0.3s;
+    white-space: nowrap;
+  }
+
+  .hint.visible { opacity: 1; }
+  .hint.fade-out { opacity: 0; transition: opacity 0.5s ease; }
+
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-bright);
+    border-left: 2px solid var(--accent);
+    padding: 12px 20px;
+    font-size: 13px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+    max-width: calc(100vw - 40px);
+  }
+
+  .toast.error { border-left-color: var(--danger); }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .mobile-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 99;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .mobile-overlay.visible { opacity: 1; pointer-events: auto; }
+
+  /* ========== Tablet (≤1024px) ========== */
+  @media (max-width: 1024px) {
+    main { grid-template-columns: 260px 1fr; }
+    .sidebar-header { padding: 18px 18px 16px; }
+    .thumb-list { padding: 14px 12px; }
+    .upload-zone { padding: 18px 12px; }
+    .upload-text { font-size: 15px; }
+    .header-meta { display: none; }
+  }
+
+  /* ========== Mobile (≤768px) ========== */
+  @media (max-width: 768px) {
+    header {
+      padding: 14px 16px;
+    }
+
+    .brand-mark { font-size: 22px; }
+    .brand-tag { font-size: 9px; padding-left: 10px; }
+
+    .menu-btn { display: flex; }
+    .menu-btn-label { display: inline; }
+
+    main {
+      grid-template-columns: 1fr;
+    }
+
+    aside {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(320px, 85vw);
+      z-index: 100;
+      transform: translateX(-100%);
+      transition: transform 0.3s ease;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+      border-right: 1px solid var(--line-bright);
+    }
+
+    aside.open { transform: translateX(0); }
+
+    .sidebar-close { display: flex; }
+
+    .info-overlay { max-width: calc(100% - 40px); top: 14px; left: 14px; padding: 10px 14px; }
+    .info-title { font-size: 14px; }
+
+    .rec-indicator { top: 14px; right: 14px; padding: 8px 10px; font-size: 10px; }
+
+    .hint { display: none; }
+
+    .controls {
+      bottom: 16px;
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    .controls.visible { transform: translateX(-50%) scale(1); }
+
+    .ctrl-btn { width: 42px; height: 42px; }
+
+    .toast { bottom: 80px; }
+  }
+
+  @media (max-width: 380px) {
+    .ctrl-counter { min-width: 48px; padding: 0 10px; font-size: 10px; }
+    .ctrl-btn { width: 38px; height: 38px; }
+    .ctrl-btn svg { width: 16px; height: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">AO360<span class="accent">°</span>View</div>
+    <div class="brand-tag">Panoramic Viewer</div>
+  </div>
+  <div class="header-right">
+    <div class="header-meta">
+      <div class="meta-item"><span class="meta-dot"></span><span>SESSION ACTIVE</span></div>
+      <div class="meta-item">EST · 2026</div>
+    </div>
+    <button class="menu-btn attention" id="menu-btn" aria-label="メニューを開く">
+      <span class="menu-btn-label">MENU</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <aside id="sidebar">
+    <button class="sidebar-close" id="sidebar-close" aria-label="閉じる">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+
+    <div class="sidebar-header">
+      <div class="section-label">画像を追加</div>
+      <div class="upload-zone" id="upload-zone" role="button" tabindex="0">
+        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M12 4v12"/>
+          <path d="M6 10l6-6 6 6"/>
+          <path d="M4 20h16"/>
+        </svg>
+        <div class="upload-text">パノラマ画像を選択</div>
+        <div class="upload-hint">タップ または ドラッグ&amp;ドロップ</div>
+      </div>
+      <input type="file" id="file-input" accept="image/*" multiple style="display:none;">
+      <div class="counter">
+        <span id="counter-current">0</span>
+        <div class="counter-bar" id="counter-bar"></div>
+        <span id="counter-max">/ 50</span>
+      </div>
+    </div>
+
+    <div class="thumb-list" id="thumb-list">
+      <div class="empty-state" id="empty-thumbs">
+        <div class="empty-num">∞</div>
+        <p>画像を追加して<br>ビューを開始してください</p>
+      </div>
+      <div class="thumb-grid" id="thumb-grid"></div>
+    </div>
+  </aside>
+
+  <section class="viewer">
+    <div id="canvas-container"></div>
+
+    <div class="viewer-empty" id="viewer-empty">
+      <div class="ornament">∇</div>
+      <h2>360°のビューを始める</h2>
+      <p>UPLOAD · NAVIGATE · IMMERSE</p>
+    </div>
+
+    <div class="info-overlay" id="info-overlay">
+      <div class="info-index" id="info-index">001 / 050</div>
+      <div class="info-title" id="info-title">—</div>
+    </div>
+
+    <div class="rec-indicator" id="rec-indicator">
+      <span class="rec-dot"></span>
+      <span>REC <span id="rec-time">00:00</span></span>
+    </div>
+
+    <div class="hint" id="hint">DRAG TO LOOK · SCROLL TO ZOOM</div>
+
+    <div class="loader" id="loader">
+      <div class="loader-inner">
+        <div class="loader-spinner"></div>
+        <div class="loader-text" id="loader-text">LOADING PANORAMA</div>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <button class="ctrl-btn" id="btn-prev" aria-label="前の画像" title="前の画像">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <div class="ctrl-counter" id="ctrl-counter">— / —</div>
+      <button class="ctrl-btn" id="btn-next" aria-label="次の画像" title="次の画像">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button class="ctrl-btn" id="btn-autorotate" aria-label="自動回転" title="自動回転">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>
+      </button>
+      <button class="ctrl-btn" id="btn-reset" aria-label="視点リセット" title="視点リセット">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+      </button>
+      <button class="ctrl-btn" id="btn-snapshot" aria-label="静止画キャプチャ" title="静止画を保存">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 7h4l2-2h6l2 2h4v12H3z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+      </button>
+      <button class="ctrl-btn" id="btn-record" aria-label="動画キャプチャ" title="録画 開始/停止">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="6" width="13" height="12" rx="1"/>
+          <path d="M16 10l5-3v10l-5-3z"/>
+        </svg>
+      </button>
+      <button class="ctrl-btn" id="btn-fullscreen" aria-label="フルスクリーン" title="フルスクリーン">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </section>
+</main>
+
+<div class="mobile-overlay" id="mobile-overlay"></div>
+<div class="toast" id="toast"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const MAX_IMAGES = 50;
+const SAMPLE_URLS = [
+  'https://threejs.org/examples/textures/2294472375_24a3b8ef46_o.jpg',
+  'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/2294472375_24a3b8ef46_o.jpg',
+];
+
+const state = {
+  images: [],
+  currentIndex: -1,
+  autoRotate: false,
+  recording: false,
+};
+
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  document.body.classList.add('is-touch');
+}
+
+const el = {
+  canvasContainer: document.getElementById('canvas-container'),
+  viewerEmpty: document.getElementById('viewer-empty'),
+  infoOverlay: document.getElementById('info-overlay'),
+  infoIndex: document.getElementById('info-index'),
+  infoTitle: document.getElementById('info-title'),
+  hint: document.getElementById('hint'),
+  loader: document.getElementById('loader'),
+  loaderText: document.getElementById('loader-text'),
+  controls: document.getElementById('controls'),
+  ctrlCounter: document.getElementById('ctrl-counter'),
+  btnPrev: document.getElementById('btn-prev'),
+  btnNext: document.getElementById('btn-next'),
+  btnAutorotate: document.getElementById('btn-autorotate'),
+  btnReset: document.getElementById('btn-reset'),
+  btnSnapshot: document.getElementById('btn-snapshot'),
+  btnRecord: document.getElementById('btn-record'),
+  btnFullscreen: document.getElementById('btn-fullscreen'),
+  uploadZone: document.getElementById('upload-zone'),
+  fileInput: document.getElementById('file-input'),
+  thumbGrid: document.getElementById('thumb-grid'),
+  emptyThumbs: document.getElementById('empty-thumbs'),
+  counterCurrent: document.getElementById('counter-current'),
+  counterMax: document.getElementById('counter-max'),
+  counterBar: document.getElementById('counter-bar'),
+  toast: document.getElementById('toast'),
+  sidebar: document.getElementById('sidebar'),
+  menuBtn: document.getElementById('menu-btn'),
+  sidebarClose: document.getElementById('sidebar-close'),
+  mobileOverlay: document.getElementById('mobile-overlay'),
+  recIndicator: document.getElementById('rec-indicator'),
+  recTime: document.getElementById('rec-time'),
+};
+
+let toastTimer;
+function toast(msg, isError = false) {
+  el.toast.textContent = msg;
+  el.toast.classList.toggle('error', isError);
+  el.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2800);
+}
+
+let camera, scene, renderer, sphereMesh;
+let lon = 0, lat = 0;
+let phi = 0, theta = 0;
+let onPointerDownX = 0, onPointerDownY = 0;
+let onPointerDownLon = 0, onPointerDownLat = 0;
+let pointerActive = false;
+let isUserInteracting = false;
+
+let pinchStartDist = 0;
+let pinchStartFov = 75;
+
+function initThree() {
+  const w = el.canvasContainer.clientWidth;
+  const h = el.canvasContainer.clientHeight;
+
+  camera = new THREE.PerspectiveCamera(75, w / h, 1, 1100);
+  scene = new THREE.Scene();
+
+  const geometry = new THREE.SphereGeometry(500, 60, 40);
+  geometry.scale(-1, 1, 1);
+
+  sphereMesh = new THREE.Mesh(
+    geometry,
+    new THREE.MeshBasicMaterial({ color: 0x202024 })
+  );
+  scene.add(sphereMesh);
+
+  renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(w, h);
+  el.canvasContainer.appendChild(renderer.domElement);
+
+  bindViewerEvents();
+  window.addEventListener('resize', onResize);
+  animate();
+}
+
+function onResize() {
+  const w = el.canvasContainer.clientWidth;
+  const h = el.canvasContainer.clientHeight;
+  if (!w || !h) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (state.autoRotate && !isUserInteracting && state.currentIndex >= 0) {
+    lon += 0.05;
+  }
+
+  lat = Math.max(-85, Math.min(85, lat));
+  phi = THREE.MathUtils.degToRad(90 - lat);
+  theta = THREE.MathUtils.degToRad(lon);
+
+  const target = new THREE.Vector3(
+    500 * Math.sin(phi) * Math.cos(theta),
+    500 * Math.cos(phi),
+    500 * Math.sin(phi) * Math.sin(theta)
+  );
+
+  camera.lookAt(target);
+  renderer.render(scene, camera);
+}
+
+function bindViewerEvents() {
+  const c = el.canvasContainer;
+
+  c.addEventListener('pointerdown', onPointerDown);
+  c.addEventListener('pointermove', onPointerMove);
+  c.addEventListener('pointerup', onPointerUp);
+  c.addEventListener('pointercancel', onPointerUp);
+  c.addEventListener('pointerleave', onPointerUp);
+
+  c.addEventListener('wheel', onWheel, { passive: false });
+
+  c.addEventListener('touchstart', onTouchStart, { passive: false });
+  c.addEventListener('touchmove', onTouchMove, { passive: false });
+  c.addEventListener('touchend', onTouchEnd);
+}
+
+function onPointerDown(e) {
+  if (state.currentIndex < 0) return;
+  if (e.pointerType === 'touch' && pinchStartDist > 0) return;
+  isUserInteracting = true;
+  pointerActive = true;
+  onPointerDownX = e.clientX;
+  onPointerDownY = e.clientY;
+  onPointerDownLon = lon;
+  onPointerDownLat = lat;
+  el.canvasContainer.classList.add('grabbing');
+  hideHint();
+}
+
+function onPointerMove(e) {
+  if (!pointerActive || pinchStartDist > 0) return;
+  const sensitivity = 0.18;
+  lon = (onPointerDownX - e.clientX) * sensitivity + onPointerDownLon;
+  lat = (e.clientY - onPointerDownY) * sensitivity + onPointerDownLat;
+}
+
+function onPointerUp() {
+  isUserInteracting = false;
+  pointerActive = false;
+  el.canvasContainer.classList.remove('grabbing');
+}
+
+function onWheel(e) {
+  if (state.currentIndex < 0) return;
+  e.preventDefault();
+  let fov = camera.fov + e.deltaY * 0.05;
+  fov = Math.max(30, Math.min(100, fov));
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}
+
+function onTouchStart(e) {
+  if (e.touches.length === 2) {
+    pointerActive = false;
+    pinchStartDist = touchDistance(e.touches);
+    pinchStartFov = camera.fov;
+  }
+}
+
+function onTouchMove(e) {
+  if (e.touches.length === 2 && pinchStartDist > 0) {
+    e.preventDefault();
+    const d = touchDistance(e.touches);
+    const ratio = pinchStartDist / d;
+    let fov = pinchStartFov * ratio;
+    fov = Math.max(30, Math.min(100, fov));
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+}
+
+function onTouchEnd(e) {
+  if (e.touches.length < 2) pinchStartDist = 0;
+}
+
+function touchDistance(touches) {
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.hypot(dx, dy);
+}
+
+function resetView() {
+  lon = 0;
+  lat = 0;
+  camera.fov = 75;
+  camera.updateProjectionMatrix();
+}
+
+const textureLoader = new THREE.TextureLoader();
+// NOTE: Don't set crossOrigin globally — for blob: URLs (user-uploaded files)
+// crossOrigin='anonymous' can cause some mobile browsers (Safari iOS especially)
+// to block the load. We set it per-request only for remote (sample) URLs.
+
+function showLoader(show, text = 'LOADING PANORAMA') {
+  el.loaderText.textContent = text;
+  el.loader.classList.toggle('active', show);
+}
+
+function loadPanorama(index) {
+  if (index < 0 || index >= state.images.length) return;
+  const img = state.images[index];
+  state.currentIndex = index;
+
+  showLoader(true);
+
+  // Apply crossOrigin only for remote URLs (not blob: from user uploads)
+  textureLoader.setCrossOrigin(img.url.startsWith('blob:') ? '' : 'anonymous');
+
+  textureLoader.load(
+    img.url,
+    (texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+
+      if (sphereMesh.material.map) sphereMesh.material.map.dispose();
+      sphereMesh.material = new THREE.MeshBasicMaterial({ map: texture });
+
+      resetView();
+      showLoader(false);
+      updateUIForCurrent();
+      showHint();
+    },
+    undefined,
+    (err) => {
+      console.error('Texture load error:', err, 'URL:', img.url);
+      showLoader(false);
+      toast('画像の読み込みに失敗しました', true);
+    }
+  );
+}
+
+function updateUIForCurrent() {
+  const i = state.currentIndex;
+  const total = state.images.length;
+  const has = i >= 0 && total > 0;
+
+  el.viewerEmpty.style.display = has ? 'none' : 'flex';
+  el.controls.classList.toggle('visible', has);
+  el.infoOverlay.classList.toggle('visible', has);
+
+  if (has) {
+    const img = state.images[i];
+    el.infoIndex.textContent = `${String(i + 1).padStart(3, '0')} / ${String(total).padStart(3, '0')}`;
+    el.infoTitle.textContent = img.name;
+    el.ctrlCounter.textContent = `${i + 1} / ${total}`;
+  }
+
+  el.btnPrev.disabled = !has || total <= 1;
+  el.btnNext.disabled = !has || total <= 1;
+  el.btnSnapshot.disabled = !has;
+  el.btnRecord.disabled = !has && !state.recording;
+  el.btnAutorotate.disabled = !has;
+  el.btnReset.disabled = !has;
+
+  document.querySelectorAll('.thumb').forEach((t, idx) => {
+    t.classList.toggle('active', idx === i);
+  });
+
+  if (has) {
+    const activeThumb = document.querySelectorAll('.thumb')[i];
+    activeThumb?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function showHint() {
+  el.hint.classList.remove('fade-out');
+  el.hint.classList.add('visible');
+  setTimeout(hideHint, 4000);
+}
+
+function hideHint() {
+  el.hint.classList.add('fade-out');
+  el.hint.classList.remove('visible');
+}
+
+function handleFiles(files) {
+  const fileArr = Array.from(files).filter(f => f.type.startsWith('image/'));
+  if (fileArr.length === 0) {
+    toast('画像ファイルを選択してください', true);
+    return;
+  }
+
+  // First user upload — replace the sample image (if it's still the only image and is the sample).
+  // This means the user starts fresh with their own panoramas instead of having sample lingering.
+  let sampleReplaced = false;
+  if (state.images.length === 1 && state.images[0].isSample) {
+    // Sample uses a remote URL (not blob:), so no URL.revokeObjectURL needed
+    state.images = [];
+    state.currentIndex = -1;
+    sampleReplaced = true;
+  }
+
+  const remaining = MAX_IMAGES - state.images.length;
+  if (remaining <= 0) {
+    toast(`最大${MAX_IMAGES}枚までです`, true);
+    return;
+  }
+
+  const toAdd = fileArr.slice(0, remaining);
+  const skipped = fileArr.length - toAdd.length;
+  const insertedFromIndex = state.images.length;
+
+  toAdd.forEach(file => {
+    const url = URL.createObjectURL(file);
+    state.images.push({
+      id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: file.name,
+      url,
+      thumbUrl: url,
+      isSample: false,
+    });
+  });
+
+  renderThumbs();
+  updateCounter();
+
+  // If we replaced the sample, or had no current selection, jump to first new image
+  if (sampleReplaced || state.currentIndex < 0) {
+    loadPanorama(insertedFromIndex);
+  } else {
+    updateUIForCurrent();
+  }
+
+  let msg;
+  if (sampleReplaced) {
+    msg = `${toAdd.length}枚の画像を追加しました(サンプルを置き換え)`;
+  } else if (skipped > 0) {
+    msg = `${toAdd.length}枚追加しました(${skipped}枚は上限超過のためスキップ)`;
+  } else {
+    msg = `${toAdd.length}枚の画像を追加しました`;
+  }
+  toast(msg);
+}
+
+function removeImage(index) {
+  const img = state.images[index];
+  if (!img) return;
+
+  if (!img.isSample && img.url.startsWith('blob:')) {
+    URL.revokeObjectURL(img.url);
+  }
+
+  state.images.splice(index, 1);
+
+  if (state.images.length === 0) {
+    state.currentIndex = -1;
+    if (sphereMesh.material.map) sphereMesh.material.map.dispose();
+    sphereMesh.material = new THREE.MeshBasicMaterial({ color: 0x202024 });
+  } else if (index === state.currentIndex) {
+    const newIdx = Math.min(index, state.images.length - 1);
+    loadPanorama(newIdx);
+  } else if (index < state.currentIndex) {
+    state.currentIndex--;
+  }
+
+  renderThumbs();
+  updateCounter();
+  updateUIForCurrent();
+}
+
+function renderThumbs() {
+  el.thumbGrid.innerHTML = '';
+  el.emptyThumbs.style.display = state.images.length === 0 ? 'block' : 'none';
+
+  state.images.forEach((img, idx) => {
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    if (idx === state.currentIndex) thumb.classList.add('active');
+
+    thumb.innerHTML = `
+      <img src="${img.thumbUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+      <span class="thumb-num">${String(idx + 1).padStart(2, '0')}</span>
+      <button class="thumb-delete" aria-label="削除">×</button>
+    `;
+
+    thumb.addEventListener('click', (e) => {
+      if (e.target.classList.contains('thumb-delete')) return;
+      loadPanorama(idx);
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+
+    thumb.querySelector('.thumb-delete').addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeImage(idx);
+    });
+
+    el.thumbGrid.appendChild(thumb);
+  });
+}
+
+function updateCounter() {
+  const n = state.images.length;
+  el.counterCurrent.textContent = String(n).padStart(2, '0');
+  el.counterMax.textContent = `/ ${MAX_IMAGES}`;
+  el.counterBar.style.setProperty('--progress', `${(n / MAX_IMAGES) * 100}%`);
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+// ============================================================
+// Capture: Snapshot (PNG)
+// ============================================================
+function captureSnapshot() {
+  if (state.currentIndex < 0) return;
+  renderer.render(scene, camera);
+  const canvas = renderer.domElement;
+
+  try {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        toast('画像の保存に失敗しました', true);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      a.href = url;
+      a.download = `AO360View_snapshot_${ts}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('静止画を保存しました');
+    }, 'image/png');
+  } catch (err) {
+    console.error(err);
+    toast('画像の保存に失敗しました', true);
+  }
+}
+
+// ============================================================
+// Capture: Video Recording (WebM/MP4 via MediaRecorder)
+// ============================================================
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingStartedAt = 0;
+let recordingTimerId = null;
+
+function pickMimeType() {
+  const candidates = [
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm',
+    'video/mp4',
+  ];
+  for (const t of candidates) {
+    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return '';
+}
+
+function formatRecTime(ms) {
+  const total = Math.floor(ms / 1000);
+  const m = String(Math.floor(total / 60)).padStart(2, '0');
+  const s = String(total % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function startRecording() {
+  if (state.currentIndex < 0) return;
+  if (typeof MediaRecorder === 'undefined') {
+    toast('このブラウザは録画に対応していません', true);
+    return;
+  }
+
+  const canvas = renderer.domElement;
+  if (!canvas.captureStream) {
+    toast('このブラウザはキャンバス録画に対応していません', true);
+    return;
+  }
+  const stream = canvas.captureStream(30);
+  const mimeType = pickMimeType();
+
+  try {
+    mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+  } catch (err) {
+    console.error(err);
+    toast('録画を開始できませんでした', true);
+    return;
+  }
+
+  recordedChunks = [];
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  };
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const ext = (mediaRecorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+    a.href = url;
+    a.download = `AO360View_video_${ts}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('動画を保存しました');
+  };
+
+  try {
+    mediaRecorder.start();
+  } catch (err) {
+    console.error(err);
+    toast('録画を開始できませんでした', true);
+    return;
+  }
+
+  state.recording = true;
+  recordingStartedAt = Date.now();
+  el.btnRecord.classList.add('recording');
+  el.btnRecord.setAttribute('title', '録画停止');
+  el.recIndicator.classList.add('active');
+  el.recTime.textContent = '00:00';
+  recordingTimerId = setInterval(() => {
+    el.recTime.textContent = formatRecTime(Date.now() - recordingStartedAt);
+  }, 500);
+  toast('録画を開始しました');
+}
+
+function stopRecording() {
+  if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+  mediaRecorder.stop();
+  state.recording = false;
+  el.btnRecord.classList.remove('recording');
+  el.btnRecord.setAttribute('title', '録画 開始/停止');
+  el.recIndicator.classList.remove('active');
+  clearInterval(recordingTimerId);
+  recordingTimerId = null;
+}
+
+function toggleRecording() {
+  if (state.recording) stopRecording();
+  else startRecording();
+}
+
+function loadSample() {
+  // Try each URL with both crossOrigin=anonymous and without.
+  // Mobile browsers (especially iOS Safari) can be inconsistent about
+  // whether they require/permit CORS for these test loads.
+  const attempts = [];
+  for (const url of SAMPLE_URLS) {
+    attempts.push({ url, cross: 'anonymous' });
+    attempts.push({ url, cross: '' });
+  }
+
+  let i = 0;
+  const tryNext = () => {
+    if (i >= attempts.length) {
+      console.warn('All sample URLs failed; viewer will start empty.');
+      updateUIForCurrent();
+      return;
+    }
+    const { url, cross } = attempts[i++];
+    const test = new Image();
+    if (cross) test.crossOrigin = cross;
+    test.onload = () => {
+      state.images.push({
+        id: 'sample-1',
+        name: 'Sample · Equirectangular Panorama (Jón Ragnarsson)',
+        url,
+        thumbUrl: url,
+        isSample: true,
+      });
+      renderThumbs();
+      updateCounter();
+      loadPanorama(0);
+    };
+    test.onerror = tryNext;
+    test.src = url;
+  };
+  tryNext();
+}
+
+function openSidebar() {
+  el.sidebar.classList.add('open');
+  el.mobileOverlay.classList.add('visible');
+}
+function closeSidebar() {
+  el.sidebar.classList.remove('open');
+  el.mobileOverlay.classList.remove('visible');
+}
+
+// File input — with the upload zone now a <div role="button">, we handle
+// the tap/click directly. This is the most reliable way across iOS Safari,
+// Android Chrome, iPad, and desktop browsers.
+el.fileInput.addEventListener('change', e => {
+  handleFiles(e.target.files);
+  e.target.value = '';
+});
+
+el.uploadZone.addEventListener('click', () => {
+  el.fileInput.click();
+});
+
+// Keyboard accessibility
+el.uploadZone.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    el.fileInput.click();
+  }
+});
+
+['dragenter', 'dragover'].forEach(ev =>
+  el.uploadZone.addEventListener(ev, e => {
+    e.preventDefault();
+    el.uploadZone.classList.add('dragging');
+  })
+);
+el.uploadZone.addEventListener('dragleave', e => {
+  e.preventDefault();
+  el.uploadZone.classList.remove('dragging');
+});
+el.uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  el.uploadZone.classList.remove('dragging');
+  if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+
+['dragenter', 'dragover', 'drop'].forEach(ev =>
+  document.addEventListener(ev, e => {
+    if (!el.uploadZone.contains(e.target)) e.preventDefault();
+  })
+);
+
+el.btnPrev.addEventListener('click', () => {
+  if (state.images.length === 0) return;
+  const i = (state.currentIndex - 1 + state.images.length) % state.images.length;
+  loadPanorama(i);
+});
+
+el.btnNext.addEventListener('click', () => {
+  if (state.images.length === 0) return;
+  const i = (state.currentIndex + 1) % state.images.length;
+  loadPanorama(i);
+});
+
+el.btnAutorotate.addEventListener('click', () => {
+  state.autoRotate = !state.autoRotate;
+  el.btnAutorotate.classList.toggle('active', state.autoRotate);
+});
+
+el.btnReset.addEventListener('click', resetView);
+el.btnSnapshot.addEventListener('click', captureSnapshot);
+el.btnRecord.addEventListener('click', toggleRecording);
+
+el.btnFullscreen.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.();
+  } else {
+    document.exitFullscreen?.();
+  }
+});
+
+el.menuBtn.addEventListener('click', () => {
+  el.menuBtn.classList.remove('attention');
+  openSidebar();
+});
+el.sidebarClose.addEventListener('click', closeSidebar);
+el.mobileOverlay.addEventListener('click', closeSidebar);
+
+// Auto-stop the menu attention pulse after 8s even if user doesn't tap
+setTimeout(() => el.menuBtn.classList.remove('attention'), 8000);
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && el.sidebar.classList.contains('open')) {
+    closeSidebar();
+    return;
+  }
+  if (state.currentIndex < 0) return;
+  if (e.key === 'ArrowLeft') el.btnPrev.click();
+  else if (e.key === 'ArrowRight') el.btnNext.click();
+  else if (e.key === 'r' || e.key === 'R') resetView();
+  else if (e.key === 's' || e.key === 'S') captureSnapshot();
+});
+
+window.addEventListener('beforeunload', () => {
+  if (state.recording) stopRecording();
+});
+
+initThree();
+loadSample();
+</script>
+</body>
+</html>
